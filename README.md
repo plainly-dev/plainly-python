@@ -211,6 +211,8 @@ Works with plain pytest (assertions raise `AssertionError`). No dependencies. Py
 | `expect(x).should.be.greater_than(3)` | also `less_than`, `at_least`, `at_most`, `between`, `close_to`, `none`, `true`, `false`, `empty`, `instance_of`, `one_of` |
 | `expect(x).should.contain(i)` / `have_length(n)` / `start_with` / `end_with` / `match(regex)` | |
 | `expect(x).should.satisfy(pred, "is even")` | escape hatch: the description is what the reviewer reads |
+| `expect(mailer).should.have_been_called_with("ann@example.com")` | mailer should have been called with 'ann@example.com' |
+| `expect(mailer).should.have_been_called_once()` | also `have_been_called()`, `have_been_called_times(n)`, `have_never_been_called()`; works on any `unittest.mock` object |
 
 `should` and `must` are interchangeable wording: use `must` for rules that are non-negotiable.
 
@@ -229,7 +231,6 @@ read (REPL, `exec`), it falls back to `repr(value)`. Override with `expect(value
 
 - Table-style cases (`fib` with `0 -> 0, 1 -> 1, ...`) rendered as a grid
 - `--plainly` output to Markdown for PR comments
-- Spying/mocks phrased as sentences (`mailer should have been called with ...`)
 - Same sentence model for other languages
 
 ## License

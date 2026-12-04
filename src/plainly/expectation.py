@@ -140,6 +140,55 @@ class Expectation:
 
     warns = warn_
 
+    # ----- test doubles (unittest.mock) ------------------------------------
+    def _calls(self, matcher: str) -> list:
+        value, _ = self._subject.resolve()
+        calls = getattr(value, "call_args_list", None)
+        if not isinstance(calls, list):
+            raise TypeError(f"{matcher}() needs a mock, such as unittest.mock.Mock(): "
+                            f"got {type(value).__name__}")
+        return calls
+
+    def _check_calls(self, matcher: str, phrase: str, test: Callable[[list], bool]) -> "Expectation":
+        calls = self._calls(matcher)
+        ok = bool(test(calls))
+        if self._negated:
+            ok = not ok
+        return self._finish(phrase, ok, _describe_calls(calls, self._show))
+
+    def have_been_called(self) -> "Expectation":
+        """``expect(mailer).should.have_been_called()``; with ``not_``: should not have been called."""
+        return self._check_calls("have_been_called", "have been called", lambda calls: len(calls) > 0)
+
+    def have_been_called_once(self) -> "Expectation":
+        return self._check_calls("have_been_called_once", "have been called once", lambda calls: len(calls) == 1)
+
+    def have_been_called_times(self, n: int) -> "Expectation":
+        times = "once" if n == 1 else f"{n} times"
+        return self._check_calls("have_been_called_times", f"have been called {times}",
+                                 lambda calls: len(calls) == n)
+
+    def have_never_been_called(self) -> "Expectation":
+        return self._check_calls("have_never_been_called", "have never been called", lambda calls: len(calls) == 0)
+
+    def have_been_called_with(self, *args: Any, **kwargs: Any) -> "Expectation":
+        """Passes if *any* call used exactly these arguments."""
+        phrase = f"have been called with {_args_text(args, kwargs, self._show)}"
+        return self._check_calls("have_been_called_with", phrase,
+                                 lambda calls: any(tuple(c[0]) == args and dict(c[1]) == kwargs for c in calls))
+
+
+def _args_text(args: tuple, kwargs: dict, show: Callable[[Any], str]) -> str:
+    parts = [show(a) for a in args] + [f"{k}={show(v)}" for k, v in kwargs.items()]
+    return ", ".join(parts) if parts else "no arguments"
+
+
+def _describe_calls(calls: list, show: Callable[[Any], str]) -> str:
+    if not calls:
+        return "it was never called"
+    times = "once" if len(calls) == 1 else f"{len(calls)} times"
+    return f"it was called {times}: " + "; ".join(f"({_args_text(tuple(c[0]), dict(c[1]), show)})" for c in calls)
+
 
 class Be:
     """``expect(x).should.be(8)`` and ``expect(x).should.be.greater_than(3)`` both work."""
